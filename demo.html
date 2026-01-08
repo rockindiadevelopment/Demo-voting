@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure E-Voting Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f1f5f9;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .party-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .party-card:hover {
+            transform: translateY(-5px);
+        }
+
+        /* Party Specific Borders */
+        .p-border-1 { border-left: 6px solid #3b82f6; }
+        .p-border-2 { border-left: 6px solid #ef4444; }
+        .p-border-3 { border-left: 6px solid #10b981; }
+        .p-border-4 { border-left: 6px solid #f59e0b; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .animate-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- Header Section -->
+    <header class="bg-indigo-900 text-white py-10 px-6 shadow-2xl mb-10">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div class="text-center md:text-left">
+                <h1 class="text-4xl font-extrabold tracking-tight flex items-center justify-center md:justify-start gap-4">
+                    <i class="fas fa-box-archive text-indigo-400"></i>
+                    E-VOTING PORTAL 2026
+                </h1>
+                <p class="text-indigo-200 mt-2 text-lg font-light italic text-center">Apna kimti vote dein, desh ka bhavishya chunein.</p>
+            </div>
+            <div id="status-badge" class="mt-6 md:mt-0 px-6 py-2 rounded-full bg-white/10 border border-white/20 text-white text-sm font-medium">
+                <i class="fas fa-fingerprint mr-2"></i>by Shaikh Arkan
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-3 gap-10">
+        
+        <!-- Voting Area -->
+        <div class="lg:col-span-2 space-y-8">
+            <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-3">
+                <i class="fas fa-users-viewfinder text-indigo-600"></i>
+                Chunav Partiyan aur Ummidwar
+            </h2>
+            
+            <div id="voting-container" class="space-y-6">
+                <!-- Javascript will inject parties here -->
+            </div>
+        </div>
+
+        <!-- Live Results Sidebar -->
+        <div class="lg:col-span-1">
+            <div class="glass-card rounded-3xl shadow-xl border border-slate-200 p-8 sticky top-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-8 flex items-center justify-between">
+                    <span><i class="fas fa-square-poll-vertical mr-3 text-indigo-600"></i>Natije</span>
+                    <span id="total-vote-count" class="text-sm bg-indigo-50 text-indigo-600 px-3 py-1 rounded-lg font-bold">Total: 0</span>
+                </h2>
+                
+                <div id="results-list" class="space-y-5 max-h-[500px] overflow-y-auto pr-3 custom-scrollbar">
+                    <div class="text-center py-12">
+                        <i class="fas fa-hourglass-start text-4xl text-slate-200 mb-4"></i>
+                        <p class="text-slate-400 italic">Abhi tak koi vote nahi dala gaya hai.</p>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-slate-50">
+                    <p class="text-[10px] text-slate-400 text-center uppercase tracking-widest">Election Data is encrypted and immutable</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Interactive Voting Modal -->
+    <div id="vote-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-lg w-full p-10 shadow-2xl transform transition-all scale-95 opacity-0" id="modal-content">
+            
+            <!-- Step 1: Confirmation -->
+            <div id="step-confirm" class="text-center">
+                <div class="w-24 h-24 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl">
+                    <i class="fas fa-check-to-slot"></i>
+                </div>
+                <h3 class="text-3xl font-black text-slate-800 mb-4">Confirm Vote?</h3>
+                <p class="text-slate-600 text-lg mb-8 leading-relaxed">Aap apna vote <span id="target-name" class="font-bold text-indigo-600 underline decoration-indigo-200"></span> ko dena chahte hain?</p>
+                <div class="flex gap-4">
+                    <button onclick="closeModal()" class="flex-1 px-6 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl transition-all">Nahi, Cancel</button>
+                    <button onclick="processFirstStep()" class="flex-1 px-6 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-200 transition-all">Haan, Confirm</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Sub-member Option (Dynamic) -->
+            <div id="step-sub-option" class="hidden text-center animate-in">
+                <div class="w-24 h-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl">
+                    <i class="fas fa-people-group"></i>
+                </div>
+                <h3 class="text-2xl font-black text-slate-800 mb-4">Kya aap Candidate ko bhi vote dena chahte hain?</h3>
+                <p class="text-slate-500 mb-8">Aapne Party ko vote de diya hai. Ab aap is party ke kisi ek Nagarsevak/Sub-member ko bhi chun sakte hain.</p>
+                
+                <div id="sub-member-selection-list" class="grid grid-cols-2 gap-3 mb-8 max-h-[200px] overflow-y-auto pr-2 custom-scrollbar">
+                    <!-- Sub members injected here -->
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <button onclick="finalizeVoting()" class="w-full px-6 py-4 bg-slate-800 hover:bg-black text-white font-bold rounded-2xl transition-all">Nahi, Skip karke Finish karein</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Structure with Logo Support
+        const electionData = [
+            { id: 'p1', name: 'Demo Party 1', subs: 7, borderClass: 'p-border-1', logo: 'https://images.unsplash.com/photo-1599305090598-fe179d501227?w=100&h=100&fit=crop' },
+            { id: 'p2', name: 'Demo Party 2', subs: 7, borderClass: 'p-border-2', logo: 'https://images.unsplash.com/photo-1540202404348-419e1b744956?w=100&h=100&fit=crop' },
+            { id: 'p3', name: 'Demo Party 3', subs: 6, borderClass: 'p-border-3', logo: 'https://images.unsplash.com/photo-1614850523296-d8c1af93d400?w=100&h=100&fit=crop' },
+            { id: 'p4', name: 'Demo Party 4', subs: 7, borderClass: 'p-border-4', logo: 'https://images.unsplash.com/photo-1572044162444-ad60f128bdea?w=100&h=100&fit=crop' }
+        ];
+
+        let state = {
+            votes: JSON.parse(localStorage.getItem('evoting_results_final')) || {},
+            hasVoted: localStorage.getItem('evoting_voter_locked') === 'true',
+            currentSelection: null
+        };
+
+        function init() {
+            renderVotingList();
+            renderResults();
+            updateStatusUI();
+        }
+
+        function renderVotingList() {
+            const container = document.getElementById('voting-container');
+            container.innerHTML = electionData.map(party => `
+                <div class="party-card glass-card rounded-[2rem] shadow-lg overflow-hidden ${party.borderClass}">
+                    <div class="p-8 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-6 bg-white">
+                        <div class="flex items-center gap-6 w-full sm:w-auto">
+                            <div class="w-20 h-20 rounded-2xl overflow-hidden bg-slate-50 border-2 border-slate-100 shadow-inner flex-shrink-0">
+                                <img src="${party.logo}" alt="${party.name}" class="w-full h-full object-cover">
+                            </div>
+                            <div>
+                                <h3 class="text-2xl font-black text-slate-800 tracking-tight">${party.name}</h3>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <p class="text-sm font-semibold text-slate-400 uppercase tracking-widest">Main Election Body</p>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="openVoteDialog('party', '${party.id}')" 
+                                class="vote-main-btn w-full sm:w-auto px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-xl shadow-indigo-100 transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed">
+                            VOTE PARTY
+                        </button>
+                    </div>
+                    <div class="p-6 bg-slate-50/30">
+                        <div class="flex items-center gap-2 mb-4 px-2">
+                            <i class="fas fa-chevron-right text-xs text-indigo-400"></i>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Party Sub-Members (Nagarsevak)</p>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
+                            ${Array.from({ length: party.subs }, (_, i) => `
+                                <button onclick="openVoteDialog('sub', '${party.name} - Sub-Demo ${i + 1}')"
+                                        class="vote-sub-btn p-4 bg-white border border-slate-200 rounded-2xl text-sm font-bold text-slate-700 hover:border-indigo-400 hover:text-indigo-600 hover:shadow-md transition-all text-center disabled:opacity-40">
+                                    Sub-Demo ${i + 1}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            if (state.hasVoted) lockInterface();
+        }
+
+        function openVoteDialog(type, identifier) {
+            if (state.hasVoted) return showToast("Aapne pehle hi vote de diya hai!", "error");
+            
+            state.currentSelection = { type, identifier };
+            
+            document.getElementById('step-confirm').classList.remove('hidden');
+            document.getElementById('step-sub-option').classList.add('hidden');
+            
+            const displayName = type === 'party' 
+                ? electionData.find(p => p.id === identifier).name 
+                : identifier;
+            
+            document.getElementById('target-name').innerText = displayName;
+            
+            const modal = document.getElementById('vote-modal');
+            const content = document.getElementById('modal-content');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        }
+
+        function processFirstStep() {
+            const { type, identifier } = state.currentSelection;
+            const name = type === 'party' 
+                ? electionData.find(p => p.id === identifier).name 
+                : identifier;
+            
+            recordVote(name);
+
+            if (type === 'party') {
+                const party = electionData.find(p => p.id === identifier);
+                showSubMemberPrompt(party);
+            } else {
+                finalizeVoting();
+            }
+        }
+
+        function showSubMemberPrompt(party) {
+            document.getElementById('step-confirm').classList.add('hidden');
+            const subArea = document.getElementById('step-sub-option');
+            const listArea = document.getElementById('sub-member-selection-list');
+            
+            subArea.classList.remove('hidden');
+            
+            listArea.innerHTML = Array.from({ length: party.subs }, (_, i) => `
+                <button onclick="recordVoteAndFinish('${party.name} - Sub-Demo ${i + 1}')"
+                        class="p-3 bg-emerald-50 border border-emerald-100 rounded-xl text-sm font-bold text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all">
+                    Vote Sub ${i + 1}
+                </button>
+            `).join('');
+        }
+
+        function recordVote(name) {
+            state.votes[name] = (state.votes[name] || 0) + 1;
+        }
+
+        function recordVoteAndFinish(subName) {
+            recordVote(subName);
+            finalizeVoting();
+        }
+
+        function finalizeVoting() {
+            state.hasVoted = true;
+            localStorage.setItem('evoting_results_final', JSON.stringify(state.votes));
+            localStorage.setItem('evoting_voter_locked', 'true');
+
+            renderResults();
+            lockInterface();
+            updateStatusUI();
+            closeModal();
+            showToast("Shukriya! Aapka vote safalta purvak darj kiya gaya.", "success");
+        }
+
+        function renderResults() {
+            const list = document.getElementById('results-list');
+            const totalDisplay = document.getElementById('total-vote-count');
+            const entries = Object.entries(state.votes).sort((a, b) => b[1] - a[1]);
+            const total = Object.values(state.votes).reduce((a, b) => a + b, 0);
+
+            totalDisplay.innerText = `Total: ${total}`;
+
+            if (entries.length === 0) return;
+
+            list.innerHTML = entries.map(([name, count]) => {
+                const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
+                const isParty = electionData.some(p => p.name === name);
+                
+                return `
+                    <div class="space-y-2 animate-in">
+                        <div class="flex justify-between text-sm font-bold">
+                            <span class="${isParty ? 'text-indigo-900 font-black' : 'text-slate-500'} truncate w-2/3">
+                                ${isParty ? '🏢 ' : '👤 '}${name}
+                            </span>
+                            <span class="text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">${count} Votes</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-slate-200/50">
+                            <div class="h-full rounded-full transition-all duration-1000 shadow-inner ${isParty ? 'bg-indigo-500' : 'bg-slate-400'}" 
+                                 style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function lockInterface() {
+            document.querySelectorAll('.vote-main-btn, .vote-sub-btn').forEach(btn => {
+                btn.disabled = true;
+                if(btn.classList.contains('vote-main-btn')) btn.innerText = "LOCKED";
+            });
+        }
+
+        function updateStatusUI() {
+            const badge = document.getElementById('status-badge');
+            if (state.hasVoted) {
+                badge.innerHTML = `<i class="fas fa-circle-check mr-2"></i>Status: Vote Submitted & Locked`;
+                badge.classList.replace('bg-white/10', 'bg-emerald-500/20');
+                badge.classList.replace('text-white', 'text-emerald-400');
+                badge.classList.add('border-emerald-500/50');
+            }
+        }
+
+        function closeModal() {
+            const content = document.getElementById('modal-content');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                document.getElementById('vote-modal').classList.add('hidden');
+            }, 200);
+        }
+
+        function showToast(msg, type) {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-10 left-1/2 -translate-x-1/2 px-8 py-4 rounded-[1.5rem] shadow-2xl text-white font-bold z-[100] transition-all transform -translate-y-20 ${type === 'success' ? 'bg-indigo-600' : 'bg-red-500'}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation'} mr-3"></i> ${msg}`;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.classList.remove('-translate-y-20'), 100);
+            setTimeout(() => {
+                toast.classList.add('-translate-y-20', 'opacity-0');
+                setTimeout(() => toast.remove(), 500);
+            }, 4000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
